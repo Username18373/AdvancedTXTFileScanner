@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TXT File Scanner | Big File Support</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(20, 30, 48, 0.9);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #3498db;
+        }
+
+        h1 {
+            color: #3498db;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1.1em;
+        }
+
+        .main-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 900px) {
+            .main-panel {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .file-section, .search-section {
+            background: rgba(30, 40, 60, 0.8);
+            border-radius: 10px;
+            padding: 25px;
+            border: 1px solid #2c3e50;
+        }
+
+        .file-section h2, .search-section h2 {
+            color: #3498db;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .file-drop-area {
+            border: 3px dashed #3498db;
+            border-radius: 10px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 20px;
+            background: rgba(52, 152, 219, 0.1);
+        }
+
+        .file-drop-area:hover {
+            background: rgba(52, 152, 219, 0.2);
+            border-color: #2980b9;
+        }
+
+        .file-drop-area.drag-over {
+            background: rgba(46, 204, 113, 0.2);
+            border-color: #2ecc71;
+        }
+
+        .file-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: #3498db;
+        }
+
+        .file-info {
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
+
+        .file-info-line {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        #searchInput {
+            flex: 1;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 2px solid #2ecc71;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        #searchInput:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 10px rgba(52, 152, 219, 0.5);
+        }
+
+        #searchBtn {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+
+        #searchBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(46, 204, 113, 0.4);
+        }
+
+        #searchBtn:active {
+            transform: translateY(0);
+        }
+
+        .search-options {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .option-btn {
+            padding: 10px 20px;
+            background: rgba(52, 152, 219, 0.2);
+            border: 1px solid #3498db;
+            border-radius: 6px;
+            color: #3498db;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .option-btn:hover {
+            background: rgba(52, 152, 219, 0.4);
+        }
+
+        .option-btn.active {
+            background: #3498db;
+            color: white;
+        }
+
+        .results-section {
+            background: rgba(30, 40, 60, 0.8);
+            border-radius: 10px;
+            padding: 25px;
+            margin-top: 20px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #3498db;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+        }
+
+        .stat-box {
+            text-align: center;
+            padding: 10px 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            min-width: 120px;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #2ecc71;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #7f8c8d;
+        }
+
+        .result-item {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid #3498db;
+            transition: all 0.3s;
+        }
+
+        .result-item:hover {
+            background: rgba(0, 0, 0, 0.4);
+            transform: translateX(5px);
+        }
+
+        .result-line {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            color: #95a5a6;
+            font-size: 0.9em;
+        }
+
+        .line-number {
+            background: #2c3e50;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        .result-content {
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.6;
+        }
+
+        .highlight {
+            background-color: rgba(255, 235, 59, 0.3);
+            color: #ffeb3b;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+
+        .progress-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .progress-box {
+            background: rgba(30, 40, 60, 0.95);
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            min-width: 400px;
+            border: 2px solid #3498db;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3498db, #2ecc71);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            background: #2ecc71;
+            color: white;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            display: none;
+            z-index: 1001;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .notification.error {
+            background: #e74c3c;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: #3498db;
+        }
+
+        .file-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .action-btn {
+            padding: 10px 20px;
+            background: rgba(52, 152, 219, 0.2);
+            border: 1px solid #3498db;
+            border-radius: 6px;
+            color: #3498db;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .action-btn:hover {
+            background: rgba(52, 152, 219, 0.4);
+        }
+
+        .action-btn.clear {
+            background: rgba(231, 76, 60, 0.2);
+            border-color: #e74c3c;
+            color: #e74c3c;
+        }
+
+        .action-btn.clear:hover {
+            background: rgba(231, 76, 60, 0.4);
+        }
+
+        .chunk-info {
+            font-size: 0.8em;
+            color: #95a5a6;
+            margin-top: 10px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📄 Advanced TXT File Scanner</h1>
+            <p class="subtitle">Search through large text files efficiently • Big file support • Real-time processing</p>
+        </header>
+
+        <div class="main-panel">
+            <div class="file-section">
+                <h2>📁 Select TXT File</h2>
+                <div class="file-drop-area" id="dropZone">
+                    <div class="file-icon">📄</div>
+                    <p><strong>Drag & drop your .txt file here</strong></p>
+                    <p>or click to browse</p>
+                    <input type="file" id="fileInput" accept=".txt" style="display: none;">
+                </div>
+                
+                <div class="file-info" id="fileInfo" style="display: none;">
+                    <div class="file-info-line">
+                        <span>File:</span>
+                        <span id="fileName">-</span>
+                    </div>
+                    <div class="file-info-line">
+                        <span>Size:</span>
+                        <span id="fileSize">-</span>
+                    </div>
+                    <div class="file-info-line">
+                        <span>Lines (approx):</span>
+                        <span id="fileLines">-</span>
+                    </div>
+                    <div class="file-info-line">
+                        <span>Status:</span>
+                        <span id="fileStatus" style="color: #2ecc71;">Ready</span>
+                    </div>
+                </div>
+
+                <div class="file-actions">
+                    <button class="action-btn" id="clearFileBtn">Clear File</button>
+                    <button class="action-btn" id="sampleBtn">Load Sample</button>
+                </div>
+            </div>
+
+            <div class="search-section">
+                <h2>🔍 Search Options</h2>
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="Enter text to search...">
+                    <button id="searchBtn">Search</button>
+                </div>
+
+                <div class="search-options">
+                    <button class="option-btn active" data-option="text">Text Search</button>
+                    <button class="option-btn" data-option="regex">Regex</button>
+                    <button class="option-btn" data-option="case">Case Sensitive</button>
+                    <button class="option-btn" data-option="word">Whole Word</button>
+                </div>
+
+                <div class="chunk-info" id="chunkInfo" style="display: none;">
+                    <p><strong>Large file detected!</strong> Processing in chunks for optimal performance.</p>
+                    <p>Chunk size: <span id="chunkSize">1 MB</span> • Total chunks: <span id="chunkCount">0</span></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="results-section" id="resultsSection">
+            <div class="results-header">
+                <h2>📊 Search Results</h2>
+                <div class="stats">
+                    <div class="stat-box">
+                        <div class="stat-value" id="totalMatches">0</div>
+                        <div class="stat-label">Matches</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="totalLines">0</div>
+                        <div class="stat-label">Lines Scanned</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="searchTime">0s</div>
+                        <div class="stat-label">Time</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="resultsContainer">
+                <div class="empty-state">
+                    <div>🔍</div>
+                    <h3>No results yet</h3>
+                    <p>Upload a TXT file and enter a search term to begin</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="progress-overlay" id="progressOverlay">
+        <div class="progress-box">
+            <h2>Processing File...</h2>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <p id="progressText">Reading file...</p>
+            <p id="progressDetails" style="color: #95a5a6; margin-top: 10px;"></p>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        class TXTScanner {
+            constructor() {
+                this.file = null;
+                this.fileContent = '';
+                this.chunks = [];
+                this.currentFile = null;
+                this.searchOptions = {
+                    caseSensitive: false,
+                    wholeWord: false,
+                    useRegex: false
+                };
+                this.isProcessing = false;
+                this.chunkSize = 1024 * 1024; // 1MB chunks for big files
+                this.init();
+            }
+
+            init() {
+                this.bindEvents();
+                this.setupDragAndDrop();
+            }
+
+            bindEvents() {
+                // File input
+                document.getElementById('dropZone').addEventListener('click', () => {
+                    document.getElementById('fileInput').click();
+                });
+
+                document.getElementById('fileInput').addEventListener('change', (e) => {
+                    this.handleFileSelect(e.target.files[0]);
+                });
+
+                document.getElementById('clearFileBtn').addEventListener('click', () => {
+                    this.clearFile();
+                });
+
+                document.getElementById('sampleBtn').addEventListener('click', () => {
+                    this.loadSampleFile();
+                });
+
+                // Search button
+                document.getElementById('searchBtn').addEventListener('click', () => {
+                    this.performSearch();
+                });
+
+                // Enter key in search input
+                document.getElementById('searchInput').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.performSearch();
+                    }
+                });
+
+                // Search options
+                document.querySelectorAll('.option-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const option = e.target.dataset.option;
+                        this.toggleSearchOption(option, e.target);
+                    });
+                });
+            }
+
+            setupDragAndDrop() {
+                const dropZone = document.getElementById('dropZone');
+
+                dropZone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    dropZone.classList.add('drag-over');
+                });
+
+                dropZone.addEventListener('dragleave', () => {
+                    dropZone.classList.remove('drag-over');
+                });
+
+                dropZone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    dropZone.classList.remove('drag-over');
+                    
+                    const file = e.dataTransfer.files[0];
+                    if (file && file.name.endsWith('.txt')) {
+                        this.handleFileSelect(file);
+                    } else {
+                        this.showNotification('Please select a .txt file', 'error');
+                    }
+                });
+            }
+
+            handleFileSelect(file) {
+                if (!file || !file.name.endsWith('.txt')) {
+                    this.showNotification('Please select a valid .txt file', 'error');
+                    return;
+                }
+
+                this.file = file;
+                this.currentFile = file;
+                this.updateFileInfo(file);
+                this.showProgress(true);
+                
+                // Start reading the file
+                this.readFile(file);
+            }
+
+            updateFileInfo(file) {
+                const fileInfo = document.getElementById('fileInfo');
+                const fileName = document.getElementById('fileName');
+                const fileSize = document.getElementById('fileSize');
+                const fileLines = document.getElementById('fileLines');
+
+                fileName.textContent = file.name;
+                
+                // Format file size
+                const size = file.size;
+                let sizeStr;
+                if (size < 1024) {
+                    sizeStr = size + ' bytes';
+                } else if (size < 1024 * 1024) {
+                    sizeStr = (size / 1024).toFixed(2) + ' KB';
+                } else {
+                    sizeStr = (size / (1024 * 1024)).toFixed(2) + ' MB';
+                }
+                fileSize.textContent = sizeStr;
+
+                // Estimate lines (assuming avg 80 chars per line)
+                const estimatedLines = Math.ceil(size / 80);
+                fileLines.textContent = estimatedLines.toLocaleString();
+
+                fileInfo.style.display = 'block';
+                
+                // Show chunk info for large files
+                const chunkInfo = document.getElementById('chunkInfo');
+                if (size > this.chunkSize) {
+                    const chunkCount = Math.ceil(size / this.chunkSize);
+                    document.getElementById('chunkSize').textContent = (this.chunkSize / (1024 * 1024)).toFixed(1) + ' MB';
+                    document.getElementById('chunkCount').textContent = chunkCount;
+                    chunkInfo.style.display = 'block';
+                } else {
+                    chunkInfo.style.display = 'none';
+                }
+            }
+
+            async readFile(file) {
+                try {
+                    if (file.size > this.chunkSize * 10) {
+                        // For very large files, use chunked reading
+                        await this.readFileInChunks(file);
+                    } else {
+                        // For smaller files, read all at once
+                        await this.readEntireFile(file);
+                    }
+                    
+                    this.showProgress(false);
+                    this.showNotification('File loaded successfully!');
+                    document.getElementById('fileStatus').textContent = 'Loaded';
+                    document.getElementById('fileStatus').style.color = '#2ecc71';
+                    
+                } catch (error) {
+                    this.showProgress(false);
+                    this.showNotification('Error reading file: ' + error.message, 'error');
+                    document.getElementById('fileStatus').textContent = 'Error';
+                    document.getElementById('fileStatus').style.color = '#e74c3c';
+                }
+            }
+
+            readEntireFile(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    
+                    reader.onload = (e) => {
+                        this.fileContent = e.target.result;
+                        this.updateProgress(100, 'File loaded');
+                        resolve();
+                    };
+                    
+                    reader.onerror = () => {
+                        reject(new Error('Failed to read file'));
+                    };
+                    
+                    reader.onprogress = (e) => {
+                        if (e.lengthComputable) {
+                            const percent = (e.loaded / e.total) * 100;
+                            this.updateProgress(percent, `Reading file... ${Math.round(percent)}%`);
+                        }
+                    };
+                    
+                    reader.readAsText(file);
+                });
+            }
+
+            async readFileInChunks(file) {
+                const totalChunks = Math.ceil(file.size / this.chunkSize);
+                let content = '';
+                
+                for (let i = 0; i < totalChunks; i++) {
+                    if (!this.isProcessing) break;
+                    
+                    const start = i * this.chunkSize;
+                    const end = Math.min(start + this.chunkSize, file.size);
+                    const chunk = file.slice(start, end);
+                    
+                    const chunkContent = await this.readChunk(chunk);
+                    content += chunkContent;
+                    
+                    const progress = ((i + 1) / totalChunks) * 100;
+                    this.updateProgress(progress, 
+                        `Processing chunk ${i + 1} of ${totalChunks}...`);
+                }
+                
+                this.fileContent = content;
+            }
+
+            readChunk(chunk) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => resolve(e.target.result);
+                    reader.onerror = reject;
+                    reader.readAsText(chunk);
+                });
+            }
+
+            async performSearch() {
+                if (!this.file) {
+                    this.showNotification('Please select a file first', 'error');
+                    return;
+                }
+
+                const searchTerm = document.getElementById('searchInput').value.trim();
+                if (!searchTerm) {
+                    this.showNotification('Please enter a search term', 'error');
+                    return;
+                }
+
+                this.showProgress(true);
+                const startTime = performance.now();
+
+                try {
+                    // Clear previous results
+                    this.clearResults();
+                    
+                    // Perform search
+                    const results = await this.searchInFile(searchTerm);
+                    
+                    // Display results
+                    this.displayResults(results, searchTerm);
+                    
+                    // Update stats
+                    const endTime = performance.now();
+                    const searchTime = ((endTime - startTime) / 1000).toFixed(2);
+                    
+                    document.getElementById('totalMatches').textContent = results.length;
+                    document.getElementById('totalLines').textContent = this.fileContent.split('\n').length;
+                    document.getElementById('searchTime').textContent = searchTime + 's';
+                    
+                    if (results.length === 0) {
+                        this.showNotification('No matches found', 'error');
+                    } else {
+                        this.showNotification(`Found ${results.length} matches`);
+                    }
+                    
+                } catch (error) {
+                    this.showNotification('Search error: ' + error.message, 'error');
+                } finally {
+                    this.showProgress(false);
+                }
+            }
+
+            async searchInFile(searchTerm) {
+                const results = [];
+                const lines = this.fileContent.split('\n');
+                
+                // Build regex based on options
+                let regex;
+                if (this.searchOptions.useRegex) {
+                    try {
+                        const flags = this.searchOptions.caseSensitive ? 'g' : 'gi';
+                        regex = new RegExp(searchTerm, flags);
+                    } catch (e) {
+                        throw new Error('Invalid regex pattern');
+                    }
+                } else {
+                    let pattern = this.escapeRegex(searchTerm);
+                    if (this.searchOptions.wholeWord) {
+                        pattern = `\\b${pattern}\\b`;
+                    }
+                    const flags = this.searchOptions.caseSensitive ? 'g' : 'gi';
+                    regex = new RegExp(pattern, flags);
+                }
+
+                // Search through each line
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i];
+                    const matches = [...line.matchAll(regex)];
+                    
+                    if (matches.length > 0) {
+                        matches.forEach(match => {
+                            results.push({
+                                lineNumber: i + 1,
+                                content: line,
+                                matchIndex: match.index,
+                                matchLength: match[0].length
+                            });
+                        });
+                    }
+                    
+                    // Update progress for large files
+                    if (lines.length > 10000 && i % 1000 === 0) {
+                        const progress = (i / lines.length) * 100;
+                        this.updateProgress(progress, `Searching... ${Math.round(progress)}%`);
+                    }
+                }
+
+                return results;
+            }
+
+            displayResults(results, searchTerm) {
+                const container = document.getElementById('resultsContainer');
+                
+                if (results.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div>🔍</div>
+                            <h3>No matches found</h3>
+                            <p>Try a different search term or check your search options</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                let html = '';
+                
+                results.forEach((result, index) => {
+                    const beforeMatch = result.content.substring(0, result.matchIndex);
+                    const matchText = result.content.substring(result.matchIndex, result.matchIndex + result.matchLength);
+                    const afterMatch = result.content.substring(result.matchIndex + result.matchLength);
+                    
+                    html += `
+                        <div class="result-item">
+                            <div class="result-line">
+                                <span class="line-number">Line ${result.lineNumber}</span>
+                                <span>Match ${index + 1} of ${results.length}</span>
+                            </div>
+                            <div class="result-content">
+                                ${this.escapeHtml(beforeMatch)}
+                                <span class="highlight">${this.escapeHtml(matchText)}</span>
+                                ${this.escapeHtml(afterMatch)}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                container.innerHTML = html;
+                
+                // Scroll to first result
+                if (results.length > 0) {
+                    container.scrollTop = 0;
+                }
+            }
+
+            toggleSearchOption(option, button) {
+                switch(option) {
+                    case 'case':
+                        this.searchOptions.caseSensitive = !this.searchOptions.caseSensitive;
+                        button.classList.toggle('active', this.searchOptions.caseSensitive);
+                        break;
+                    case 'word':
+                        this.searchOptions.wholeWord = !this.searchOptions.wholeWord;
+                        button.classList.toggle('active', this.searchOptions.wholeWord);
+                        break;
+                    case 'regex':
+                        this.searchOptions.useRegex = !this.searchOptions.useRegex;
+                        button.classList.toggle('active', this.searchOptions.useRegex);
+                        break;
+                    case 'text':
+                        // Reset all options
+                        this.searchOptions.caseSensitive = false;
+                        this.searchOptions.wholeWord = false;
+                        this.searchOptions.useRegex = false;
+                        
+                        // Update button states
+                        document.querySelectorAll('.option-btn').forEach(btn => {
+                            btn.classList.remove('active');
+                        });
+                        button.classList.add('active');
+                        break;
+                }
+            }
+
+            clearFile() {
+                this.file = null;
+                this.fileContent = '';
+                this.currentFile = null;
+                
+                document.getElementById('fileInfo').style.display = 'none';
+                document.getElementById('fileInput').value = '';
+                document.getElementById('chunkInfo').style.display = 'none';
+                this.clearResults();
+                
+                this.showNotification('File cleared');
+            }
+
+            clearResults() {
+                const container = document.getElementById('resultsContainer');
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div>🔍</div>
+                        <h3>No results yet</h3>
+                        <p>Upload a TXT file and enter a search term to begin</p>
+                    </div>
+                `;
+                
+                document.getElementById('totalMatches').textContent = '0';
+                document.getElementById('totalLines').textContent = '0';
+                document.getElementById('searchTime').textContent = '0s';
+            }
+
+            loadSampleFile() {
+                const sampleText = `This is a sample text file for testing the scanner.
+It contains various types of content to search through.
+
+Example lines:
+- User: admin, Password: secret123
+- Email: test@example.com
+- IP Address: 192.168.1.1
+- URL: https://www.example.com
+
+Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+
+More test data:
+Error 404: File not found
+Success: Operation completed
+Warning: Low disk space
+Info: System started at 10:30 AM
+
+Test patterns:
+admin:password
+root:toor
+mysql://user:pass@localhost
+API_KEY=abc123def456
+
+End of sample file.`;
+
+                const blob = new Blob([sampleText], { type: 'text/plain' });
+                const file = new File([blob], "sample.txt", { 
+                    type: "text/plain",
+                    lastModified: new Date()
+                });
+                
+                this.handleFileSelect(file);
+            }
+
+            showProgress(show) {
+                const overlay = document.getElementById('progressOverlay');
+                overlay.style.display = show ? 'flex' : 'none';
+                this.isProcessing = show;
+            }
+
+            updateProgress(percent, text) {
+                document.getElementById('progressFill').style.width = percent + '%';
+                document.getElementById('progressText').textContent = text;
+            }
+
+            showNotification(message, type = 'success') {
+                const notification = document.getElementById('notification');
+                notification.textContent = message;
+                notification.className = `notification ${type === 'error' ? 'error' : ''}`;
+                notification.style.display = 'block';
+                
+                setTimeout(() => {
+                    notification.style.display = 'none';
+                }, 3000);
+            }
+
+            escapeRegex(string) {
+                return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        }
+
+        // Initialize the scanner when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            window.scanner = new TXTScanner();
+        });
+    </script>
+</body>
+</html>
